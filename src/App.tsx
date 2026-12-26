@@ -3,11 +3,7 @@
 import * as React from "react";
 import { ArrowUp, Check, ChevronDown, RotateCcw, UploadCloud } from "lucide-react";
 import { ChatThread, type Message } from "@/components/ui/chat-thread";
-import {
-  FileUpload,
-  type FileUploadItem,
-  type FileUploadVariant,
-} from "@/components/ui/be-ui-file-upload";
+import { FileUpload, type FileUploadItem } from "@/components/ui/be-ui-file-upload";
 
 const MODEL_OPTIONS = [
   { label: "Big Pickle", provider: "OpenCode", id: "opencode/big-pickle", logo: "/providers/opencode.svg" },
@@ -16,11 +12,6 @@ const MODEL_OPTIONS = [
   { label: "Gemini 3.5 Flash", provider: "Google", id: "kilo/google/gemini-3.5-flash", logo: "/providers/gemini.svg" },
   { label: "Composer 2.5", provider: "Cursor", id: "kilo/openai/gpt-5.5", logo: "/providers/composer.svg" },
   { label: "GLM 5.2", provider: "Z.ai", id: "kilo/z-ai/glm-5.2", logo: "/providers/glm.svg" },
-];
-
-const variants: { id: FileUploadVariant; label: string }[] = [
-  { id: "centered", label: "Centered" },
-  { id: "default", label: "Row" },
 ];
 
 type ModelOption = (typeof MODEL_OPTIONS)[number];
@@ -42,7 +33,6 @@ export default function App() {
   const [session, setSession] = React.useState<string | null>(null);
   const [activeRun, setActiveRun] = React.useState<string | null>(null);
   const [items, setItems] = React.useState<FileUploadItem[]>([]);
-  const [variant, setVariant] = React.useState<FileUploadVariant>("centered");
   const [isTest, setIsTest] = React.useState(false);
   const [model, setModel] = React.useState(MODEL_OPTIONS[0].id);
   const [modelOpen, setModelOpen] = React.useState(false);
@@ -228,22 +218,6 @@ export default function App() {
     </div>
   );
 
-  const testControl = (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={isTest}
-      onClick={() => setIsTest((v) => !v)}
-      disabled={!!activeRun}
-      className="inline-flex items-center gap-1.5 rounded-full px-1.5 py-1 text-xs font-normal text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-      data-selected={isTest}
-      title="Test mode: not a real document — never save or simulate"
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${isTest ? "bg-foreground" : "bg-muted-foreground/40"}`} />
-      {isTest ? "Test mode: ON" : "Test mode: OFF"}
-    </button>
-  );
-
   return (
     <div className="min-h-screen w-full bg-background text-foreground">
       {phase === "upload" ? (
@@ -259,16 +233,20 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <div className="flex rounded-full border border-border bg-muted p-1">
-                  {variants.map((entry) => {
-                    const selected = entry.id === variant;
+                <div className="flex rounded-full border border-border bg-muted p-1" role="group" aria-label="Test mode">
+                  {[
+                    { id: false, label: "Test: OFF" },
+                    { id: true, label: "Test: ON" },
+                  ].map((entry) => {
+                    const selected = entry.id === isTest;
                     return (
                       <button
-                        key={entry.id}
+                        key={entry.id ? "on" : "off"}
                         type="button"
-                        onClick={() => setVariant(entry.id)}
+                        onClick={() => setIsTest(entry.id)}
+                        disabled={!!activeRun}
                         data-selected={selected}
-                        className="h-7 rounded-full px-3 text-xs font-medium text-muted-foreground transition-[background-color,color,transform] duration-150 hover:text-foreground active:scale-95 data-[selected=true]:bg-background data-[selected=true]:text-foreground"
+                        className="h-7 rounded-full px-3 text-xs font-medium text-muted-foreground transition-[background-color,color,transform] duration-150 hover:text-foreground active:scale-95 disabled:opacity-50 data-[selected=true]:bg-background data-[selected=true]:text-foreground"
                       >
                         {entry.label}
                       </button>
@@ -290,7 +268,7 @@ export default function App() {
             <form onSubmit={handleExtract} className="space-y-3">
               <FileUpload
                 value={items}
-                variant={variant}
+                variant="centered"
                 onValueChange={setItems}
                 onFilesAdded={(added) => {
                   setItems((current) =>
@@ -306,7 +284,7 @@ export default function App() {
                 multiple={false}
                 accept="application/pdf,.pdf"
                 disabled={!!activeRun}
-                title={variant === "centered" ? "Drop your act PDF" : "Drop act PDF"}
+                title="Drop your act PDF"
                 description="PDF only · Baba extracts the data first"
                 browseLabel="Browse"
               />
@@ -314,8 +292,6 @@ export default function App() {
               <div className="flex items-center justify-between gap-2 rounded-[1.25rem] border border-border bg-muted/40 px-2.5 py-1.5">
                 <div className="flex items-center gap-1">
                   {modelControl}
-                  <span className="h-3.5 w-px bg-border/70" />
-                  {testControl}
                 </div>
 
                 <button
@@ -374,8 +350,6 @@ export default function App() {
               <div className="mt-1 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1">
                   {modelControl}
-                  <span className="h-3.5 w-px bg-border/70" />
-                  {testControl}
                 </div>
                 <button
                   type="submit"
