@@ -110,6 +110,11 @@ def wait_and_record(proc, run_id, pdf_path):
     meta_path = RUNS / (run_id + ".meta.json")
     try:
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if meta.get("canceled"):
+            meta["done"] = True
+            meta["finished"] = time.time()
+            meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+            return
         for line in (RUNS / (run_id + ".ndjson")).read_text(encoding="utf-8", errors="replace").splitlines():
             try:
                 obj = json.loads(line)
@@ -130,6 +135,27 @@ def wait_and_record(proc, run_id, pdf_path):
             save_sessions(sessions)
     except Exception:
         pass
+
+
+def cancel_run(run_id):
+    """Terminate a running opencode process and mark its run canceled."""
+    proc = PROCS.get(run_id)
+    if not proc or proc.poll() is not None:
+        return False
+    meta_path = RUNS / (run_id + ".meta.json")
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        meta["canceled"] = True
+        meta["done"] = True
+        meta["finished"] = time.time()
+        meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+    try:
+        proc.terminate()
+    except Exception:
+        pass
+    return True
 
 
 def read_run(run_id):
@@ -161,6 +187,8 @@ def read_run(run_id):
             errors.append(str(obj.get("error") or part.get("error") or "Error"))
     if meta.get("interrupted"):
         errors.append("Run interrupted (server restarted). Send the PDF again.")
+    if meta.get("canceled"):
+        errors.append("Cancelled by user.")
     proc = PROCS.get(run_id)
     alive = bool(proc and proc.poll() is None)
     return {
@@ -169,7 +197,7 @@ def read_run(run_id):
         "pdf": meta.get("pdf"), "text": "\n".join(parts),
         "errors": errors, "tools": tools, "activity": activity,
         "started": meta.get("started"), "alive": alive,
-        "model": meta.get("model"),
+        "model": meta.get("model"), "canceled": bool(meta.get("canceled")),
     }
 
 
@@ -238,6 +266,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
+        if u.path.startswith("/api/cancel/"):
+            rid = u.path.split("/")[-1]
+            try:
+                meta = json.loads((RUNS / (rid + ".meta.json")).read_text(encoding="utf-8"))
+                canceled = bool(meta.get("canceled"))
+            except Exception:
+                canceled = False
+            return self.send_json({"ok": cancel_run(rid), "canceled": canceled})
         if u.path != "/api/chat":
             return self.send_json({"error": "not found"}, 404)
         length = int(self.headers.get("Content-Length", "0"))

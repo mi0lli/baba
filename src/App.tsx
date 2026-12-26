@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, Check, ChevronDown, RotateCcw, UploadCloud } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, RotateCcw, Square, UploadCloud } from "lucide-react";
 import { ChatThread, type Message } from "@/components/ui/chat-thread";
 import { FileUpload, type FileUploadItem } from "@/components/ui/be-ui-file-upload";
 
@@ -108,11 +108,14 @@ export default function App() {
         const activity: string[] = data.activity || [];
         const errors: string[] = data.errors || [];
         const alive = !!data.alive;
+        const canceled = !!data.canceled;
         const steps = activity.length ? `${activity.length} step${activity.length === 1 ? "" : "s"}` : "starting";
         const statusMeta = data.done ? `${steps} · done` : `${steps} · ${alive ? "running" : "starting"}`;
 
         let display = text;
-        if (!display) {
+        if (canceled) {
+          display = "Cancelled.";
+        } else if (!display) {
           const tail = activity.slice(-6);
           if (tail.length) {
             display = tail.join("\n") + (data.done ? "" : "\n…");
@@ -127,7 +130,7 @@ export default function App() {
         }
 
         setMessages((prev) => prev.map((m) => m.id === babaMsgId
-          ? { ...m, text: display, meta: statusMeta, done: !!data.done }
+          ? { ...m, text: display, meta: canceled ? "cancelled" : statusMeta, done: !!data.done }
           : m));
 
         if (data.done) {
@@ -174,6 +177,17 @@ export default function App() {
         : m));
     }
   }, [activeRun, addMsg, pollRun, session, model]);
+
+  const cancelRun = React.useCallback(async () => {
+    if (!activeRun) return;
+    const runId = activeRun;
+    setActiveRun(null);
+    try {
+      await fetch(`/api/cancel/${runId}`, { method: "POST" });
+    } catch {
+      // The poll will clear the message if the server already finished it.
+    }
+  }, [activeRun]);
 
   const handleExtract = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -300,14 +314,26 @@ export default function App() {
                   {modelControl}
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={!selectedFile || !!activeRun}
-                  aria-label="Extract data"
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowUp className="h-4 w-4" />
-                </button>
+                {activeRun ? (
+                  <button
+                    type="button"
+                    onClick={cancelRun}
+                    aria-label="Cancel extraction"
+                    title="Cancel"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-destructive text-destructive-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.99]"
+                  >
+                    <Square className="h-3.5 w-3.5 fill-current" />
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={!selectedFile}
+                    aria-label="Extract data"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </button>
+                )}
               </div>
             </form>
           </div>
@@ -357,14 +383,26 @@ export default function App() {
                 <div className="flex items-center gap-1">
                   {modelControl}
                 </div>
-                <button
-                  type="submit"
-                  disabled={!!activeRun || !reply.trim()}
-                  aria-label="Send reply"
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowUp className="h-4 w-4" />
-                </button>
+                {activeRun ? (
+                  <button
+                    type="button"
+                    onClick={cancelRun}
+                    aria-label="Cancel reply"
+                    title="Cancel"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-destructive text-destructive-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.99]"
+                  >
+                    <Square className="h-3.5 w-3.5 fill-current" />
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={!reply.trim()}
+                    aria-label="Send reply"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </button>
+                )}
               </div>
             </form>
           </div>
