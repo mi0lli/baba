@@ -30,7 +30,7 @@ export function ChatThread({ messages, emptyText }: { messages: Message[]; empty
   }
 
   return (
-    <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-6">
+    <div ref={scrollRef} className="baba-scroll bg-transparent flex-1 overflow-y-auto px-4 py-6">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
         {messages.map((m) => (
           <div key={m.id} className={cn("flex gap-2", m.role === "user" ? "justify-end" : "justify-start")}>

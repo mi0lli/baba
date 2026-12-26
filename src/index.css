@@ -59,4 +59,27 @@
     @apply bg-background text-foreground;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   }
+
+  .baba-scroll {
+    background-color: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .baba-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: transparent;
+  }
+  .baba-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .baba-scroll::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted) / 0.35);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    border-radius: 9999px;
+  }
+  .baba-scroll::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.45);
+  }
 }

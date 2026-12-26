@@ -363,7 +363,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex-1 max-h-[55vh] overflow-y-auto">
+            <div className="baba-scroll bg-transparent flex-1 max-h-[55vh] overflow-y-auto">
               <ChatThread
                 messages={messages}
                 emptyText="Upload the act PDF and click Extract data. Baba will show the extracted values here."
