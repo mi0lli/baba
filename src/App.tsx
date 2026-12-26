@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronDown, RotateCcw, UploadCloud } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, RotateCcw, UploadCloud } from "lucide-react";
 import { ChatThread, type Message } from "@/components/ui/chat-thread";
 import {
   FileUpload,
@@ -186,26 +186,24 @@ export default function App() {
   };
 
   const modelControl = (
-    <div className="relative flex-1" ref={modelRef}>
+    <div className="relative" ref={modelRef}>
       <button
         type="button"
         disabled={!!activeRun}
         aria-label="Model"
         aria-expanded={modelOpen}
         onClick={() => setModelOpen((v) => !v)}
-        className="flex h-9 w-full items-center gap-2 rounded-full border border-border bg-muted pl-2 pr-1.5 text-xs font-medium text-foreground outline-none transition-[background-color,color,transform] duration-150 hover:text-foreground active:scale-[0.99]"
+        className="inline-flex items-center gap-1.5 rounded-full px-1.5 py-1 text-xs font-normal text-muted-foreground outline-none transition-colors hover:bg-muted/60 hover:text-foreground"
       >
         <ProviderLogo option={MODEL_OPTIONS.find((m) => m.id === model) || MODEL_OPTIONS[0]} />
         <span className="truncate">
           {MODEL_OPTIONS.find((m) => m.id === model)?.label || "Big Pickle"}
         </span>
-        <span className="ml-auto grid h-6 w-6 shrink-0 place-items-center rounded-full text-muted-foreground">
-          <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-150 ${modelOpen ? "rotate-180" : ""}`} />
-        </span>
+        <ChevronDown className={`h-3 w-3 shrink-0 text-muted-foreground/60 transition-transform duration-150 ${modelOpen ? "rotate-180" : ""}`} />
       </button>
 
       {modelOpen && (
-        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 rounded-2xl border border-border bg-background p-1 shadow-xl">
+        <div className="absolute left-0 top-[calc(100%+6px)] z-20 w-48 rounded-2xl border border-border bg-background p-1 shadow-xl">
           {MODEL_OPTIONS.map((m) => {
             const selected = m.id === model;
             return (
@@ -237,10 +235,11 @@ export default function App() {
       aria-checked={isTest}
       onClick={() => setIsTest((v) => !v)}
       disabled={!!activeRun}
-      className="h-9 rounded-full border border-border bg-muted px-3 text-xs font-medium text-foreground transition-[background-color,color,transform] duration-150 hover:text-foreground active:scale-[0.99]"
+      className="inline-flex items-center gap-1.5 rounded-full px-1.5 py-1 text-xs font-normal text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
       data-selected={isTest}
       title="Test mode: not a real document — never save or simulate"
     >
+      <span className={`h-1.5 w-1.5 rounded-full ${isTest ? "bg-foreground" : "bg-muted-foreground/40"}`} />
       {isTest ? "Test mode: ON" : "Test mode: OFF"}
     </button>
   );
@@ -312,18 +311,22 @@ export default function App() {
                 browseLabel="Browse"
               />
 
-              <div className="flex items-center gap-2 px-1">
-                {modelControl}
-                {testControl}
-              </div>
+              <div className="flex items-center justify-between gap-2 rounded-[1.25rem] border border-border bg-muted/40 px-2.5 py-1.5">
+                <div className="flex items-center gap-1">
+                  {modelControl}
+                  <span className="h-3.5 w-px bg-border/70" />
+                  {testControl}
+                </div>
 
-              <button
-                type="submit"
-                disabled={!selectedFile || !!activeRun}
-                className="w-full rounded-full bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {activeRun ? "Baba is working…" : "Extract data"}
-              </button>
+                <button
+                  type="submit"
+                  disabled={!selectedFile || !!activeRun}
+                  aria-label="Extract data"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+              </div>
             </form>
           </div>
         </div>
@@ -359,26 +362,28 @@ export default function App() {
               />
             </div>
 
-            <form onSubmit={handleReply} className="mt-2 space-y-2 border-t border-border pt-3 px-1">
-              <div className="flex items-center gap-2">
-                {modelControl}
-                {testControl}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={reply}
-                  onChange={(e) => setReply(e.target.value)}
-                  placeholder="Reply to Baba…"
-                  disabled={!!activeRun}
-                  className="h-9 flex-1 rounded-full border border-border bg-muted px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
-                />
+            <form onSubmit={handleReply} className="mt-2 rounded-[1.25rem] border border-border bg-muted/40 px-3 py-2">
+              <input
+                type="text"
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                placeholder="Reply to Baba…"
+                disabled={!!activeRun}
+                className="w-full bg-transparent py-1 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 disabled:opacity-60"
+              />
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1">
+                  {modelControl}
+                  <span className="h-3.5 w-px bg-border/70" />
+                  {testControl}
+                </div>
                 <button
                   type="submit"
                   disabled={!!activeRun || !reply.trim()}
-                  className="h-9 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label="Send reply"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Send
+                  <ArrowUp className="h-4 w-4" />
                 </button>
               </div>
             </form>
