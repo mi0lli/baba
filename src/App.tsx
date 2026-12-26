@@ -7,6 +7,7 @@ import { FileUpload, type FileUploadItem } from "@/components/ui/be-ui-file-uplo
 
 const MODEL_OPTIONS = [
   { label: "Big Pickle", provider: "OpenCode", id: "opencode/big-pickle", logo: "/providers/opencode.svg" },
+  { label: "Auto Free", provider: "Kilo Gateway", id: "kilo/kilo-auto/free", logo: "/providers/kilo.svg" },
   { label: "GPT 5.5", provider: "OpenAI", id: "kilo/openai/gpt-5.5", logo: "/providers/gpt.svg" },
   { label: "Opus 4.8", provider: "Anthropic", id: "kilo/anthropic/claude-opus-4.8", logo: "/providers/opus.svg" },
   { label: "Gemini 3.5 Flash", provider: "Google", id: "kilo/google/gemini-3.5-flash", logo: "/providers/gemini.svg" },
