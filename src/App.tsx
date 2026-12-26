@@ -37,26 +37,55 @@ export default function App() {
   const [isTest, setIsTest] = React.useState(false);
   const [model, setModel] = React.useState(MODEL_OPTIONS[0].id);
   const [modelOpen, setModelOpen] = React.useState(false);
+  const [modelPos, setModelPos] = React.useState<{ top: number; left: number } | null>(null);
   const [reply, setReply] = React.useState("");
   const modelRef = React.useRef<HTMLDivElement | null>(null);
+  const popupRef = React.useRef<HTMLDivElement | null>(null);
 
   const selectedFile = items.find((i) => i.file)?.file ?? null;
+
+  const updateModelPos = React.useCallback(() => {
+    const rect = modelRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = 288;
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+    const below = rect.bottom + 320 < window.innerHeight;
+    const top = below ? rect.bottom + 6 : Math.max(12, rect.top - 320);
+    setModelPos({ top, left });
+  }, []);
+
+  const openModel = React.useCallback(() => {
+    if (modelOpen) {
+      setModelOpen(false);
+      return;
+    }
+    updateModelPos();
+    setModelOpen(true);
+  }, [modelOpen, updateModelPos]);
 
   React.useEffect(() => {
     if (!modelOpen) return;
     const onDown = (e: MouseEvent) => {
-      if (modelRef.current && !modelRef.current.contains(e.target as Node)) setModelOpen(false);
+      const target = e.target as Node;
+      if (modelRef.current?.contains(target) || popupRef.current?.contains(target)) return;
+      setModelOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setModelOpen(false);
     };
+    const onMove = () => updateModelPos();
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onMove, true);
+    window.addEventListener("resize", onMove);
+    updateModelPos();
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onMove, true);
+      window.removeEventListener("resize", onMove);
     };
-  }, [modelOpen]);
+  }, [modelOpen, updateModelPos]);
 
   const addMsg = React.useCallback((role: "user" | "baba", text: string, meta?: string) => {
     const msg: Message = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, role, text, meta };
@@ -183,7 +212,7 @@ export default function App() {
         disabled={!!activeRun}
         aria-label="Model"
         aria-expanded={modelOpen}
-        onClick={() => setModelOpen((v) => !v)}
+        onClick={openModel}
         className="inline-flex items-center gap-1.5 rounded-full px-1.5 py-1 text-xs font-normal text-muted-foreground outline-none transition-colors hover:bg-muted/60 hover:text-foreground"
       >
         <ProviderLogo option={MODEL_OPTIONS.find((m) => m.id === model) || MODEL_OPTIONS[0]} />
@@ -192,30 +221,6 @@ export default function App() {
         </span>
         <ChevronDown className={`h-3 w-3 shrink-0 text-muted-foreground/60 transition-transform duration-150 ${modelOpen ? "rotate-180" : ""}`} />
       </button>
-
-      {modelOpen && (
-        <div className="absolute left-0 top-[calc(100%+6px)] z-20 w-48 rounded-2xl border border-border bg-background p-1 shadow-xl">
-          {MODEL_OPTIONS.map((m) => {
-            const selected = m.id === model;
-            return (
-              <button
-                key={m.label}
-                type="button"
-                onClick={() => {
-                  setModel(m.id);
-                  setModelOpen(false);
-                }}
-                data-selected={selected}
-                className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[selected=true]:text-foreground"
-              >
-                <ProviderLogo option={m} />
-                <span className="flex-1 truncate">{m.label}</span>
-                {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
-              </button>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 
@@ -364,6 +369,57 @@ export default function App() {
             </form>
           </div>
         </div>
+      )}
+
+      {modelOpen && modelPos && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-background/40 backdrop-blur-[1px]"
+            aria-hidden="true"
+          />
+          <div
+            ref={popupRef}
+            role="dialog"
+            aria-label="Model"
+            style={{ top: modelPos.top, left: modelPos.left }}
+            className="fixed z-50 w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border border-border bg-background p-1.5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between px-2 pb-1 pt-1">
+              <p className="px-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                Model
+              </p>
+              <button
+                type="button"
+                aria-label="Close model popup"
+                onClick={() => setModelOpen(false)}
+                className="grid h-6 w-6 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <ChevronDown className="h-3.5 w-3.5 rotate-180" />
+              </button>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              {MODEL_OPTIONS.map((m) => {
+                const selected = m.id === model;
+                return (
+                  <button
+                    key={m.label}
+                    type="button"
+                    onClick={() => {
+                      setModel(m.id);
+                      setModelOpen(false);
+                    }}
+                    data-selected={selected}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[selected=true]:bg-muted data-[selected=true]:text-foreground"
+                  >
+                    <ProviderLogo option={m} />
+                    <span className="flex-1 truncate">{m.label}</span>
+                    {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
       )}
     </div>
   );
