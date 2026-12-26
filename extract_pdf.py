@@ -1,18 +1,25 @@
 import pymupdf  # fitz
+from collections import defaultdict
 
-pdf_path = r'C:\Users\pc\AppData\Local\Temp\opencode\baba-ui\uploads\f0fafb4a_test-act.pdf'
+pdf_path = r"C:\Users\pc\AppData\Local\Temp\opencode\baba-ui\uploads\284e9b37_test-act.pdf"
 doc = pymupdf.open(pdf_path)
-print('Pages:', len(doc))
+print(f"=== Pages: {doc.page_count} ===\n")
+
 for pno, page in enumerate(doc):
-    print(f'========== PAGE {pno+1} ==========')
-    words = page.get_text('words')  # x0, y0, x1, y1, word, block, line, word_no
-    lines = {}
+    print(f"----- PAGE {pno+1} -----")
+    words = page.get_text("words")  # x0,y0,x1,y1,word,block,line,word_no
+    # group by line bucket
+    buckets = defaultdict(list)
     for w in words:
-        x0, y0, x1, y1, word = w[0], w[1], w[2], w[3], w[4]
-        bucket = round(y0 / 3)
-        lines.setdefault(bucket, []).append((x0, y0, x1, y1, word))
-    for bucket in sorted(lines.keys()):
-        items = sorted(lines[bucket], key=lambda t: t[0], reverse=True)
-        line_text = ' '.join(it[4] for it in items)
-        print(f'[y={bucket*3}] {line_text}')
+        x0, y0, x1, y1, word, bno, lno, wno = w
+        buckets[round(y0 / 3)].append((x0, y0, x1, y1, word))
+    # sort buckets by y
+    for yb in sorted(buckets.keys()):
+        line_words = buckets[yb]
+        # RTL: sort by x descending
+        line_words.sort(key=lambda t: -t[0])
+        line = " ".join(t[4] for t in line_words)
+        print(f"[y~{yb*3}] {line}")
+    print()
+
 doc.close()

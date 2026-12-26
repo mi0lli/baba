@@ -34,9 +34,6 @@ export function ChatThread({ messages, emptyText }: { messages: Message[]; empty
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
         {messages.map((m) => (
           <div key={m.id} className={cn("flex gap-2", m.role === "user" ? "justify-end" : "justify-start")}>
-            {m.role === "baba" && (
-              <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground text-xs font-bold">B</div>
-            )}
             <div className={cn("flex max-w-[85%] flex-col gap-1", m.role === "user" ? "items-end" : "items-start")}>
               <div className={cn("whitespace-pre-wrap rounded-xl px-3 py-2 text-sm leading-relaxed",
                 m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground border border-border")}>

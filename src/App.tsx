@@ -28,19 +28,47 @@ function ProviderLogo({ option }: { option: ModelOption }) {
   );
 }
 
+const STORAGE_MODEL = "baba.model";
+const STORAGE_TEST = "baba.test";
+
+function readStoredModel(): string {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_MODEL);
+    return MODEL_OPTIONS.some((m) => m.id === saved) ? (saved as string) : MODEL_OPTIONS[0].id;
+  } catch {
+    return MODEL_OPTIONS[0].id;
+  }
+}
+
+function readStoredTest(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_TEST) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const [phase, setPhase] = React.useState<"upload" | "conversation">("upload");
   const [messages, setMessages] = React.useState<Message[]>([]);
   const [session, setSession] = React.useState<string | null>(null);
   const [activeRun, setActiveRun] = React.useState<string | null>(null);
   const [items, setItems] = React.useState<FileUploadItem[]>([]);
-  const [isTest, setIsTest] = React.useState(false);
-  const [model, setModel] = React.useState(MODEL_OPTIONS[0].id);
+  const [isTest, setIsTest] = React.useState(readStoredTest);
+  const [model, setModel] = React.useState(readStoredModel);
   const [modelOpen, setModelOpen] = React.useState(false);
   const [modelPos, setModelPos] = React.useState<{ top: number; left: number } | null>(null);
   const [reply, setReply] = React.useState("");
   const modelRef = React.useRef<HTMLDivElement | null>(null);
   const popupRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    try { window.localStorage.setItem(STORAGE_MODEL, model); } catch { /* ignore */ }
+  }, [model]);
+
+  React.useEffect(() => {
+    try { window.localStorage.setItem(STORAGE_TEST, isTest ? "1" : "0"); } catch { /* ignore */ }
+  }, [isTest]);
 
   const selectedFile = items.find((i) => i.file)?.file ?? null;
 
@@ -340,7 +368,7 @@ export default function App() {
         </div>
       ) : (
         <div className="flex min-h-screen w-full items-center justify-center px-4 py-8">
-          <div className="flex w-full max-w-xl min-h-[30rem] flex-col overflow-hidden rounded-[2rem] border border-border bg-background p-3">
+          <div className="flex h-[clamp(24rem,calc(100vh-5rem),40rem)] w-full max-w-lg flex-col overflow-hidden rounded-[2rem] border border-border bg-background p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
               <div>
                 <p className="text-sm font-semibold text-foreground">Baba · Conversation</p>
@@ -363,7 +391,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="baba-scroll bg-transparent flex-1 max-h-[55vh] overflow-y-auto">
+            <div className="baba-scroll bg-transparent min-h-0 flex-1 overflow-y-auto">
               <ChatThread
                 messages={messages}
                 emptyText="Upload the act PDF and click Extract data. Baba will show the extracted values here."
